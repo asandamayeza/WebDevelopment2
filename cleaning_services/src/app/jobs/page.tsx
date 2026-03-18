@@ -116,7 +116,7 @@ export default function JobsPage() {
           </div>
 
           {/* Clear */}
-          {(search || category || maxBudget) && (
+          {(search ?? category ?? maxBudget) && (
             <button
               onClick={() => { setSearch(""); setCategory(undefined); setMaxBudget(undefined); }}
               className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-400 transition hover:border-slate-300 hover:text-slate-600"

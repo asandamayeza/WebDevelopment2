@@ -28,7 +28,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         name:     { label: "Name",     type: "text"     },
         action:   { label: "Action",   type: "text"     },
       },
-      // eslint-disable-next-line @typescript-eslint/require-await
+     
       authorize: async (credentials) => {
         const email    = String(credentials?.email    ?? "");
         const password = String(credentials?.password ?? "");
@@ -59,24 +59,45 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
-    jwt: async ({ token, user }) => {
-      if (user?.id) {
-        token.id   = user.id;
-        token.role = (user as { role?: string }).role ?? "CLIENT";
+  jwt: async ({ token, user }) => {
+    //  when user logs in
+    if (user) {
+      const u = user as { id: string; role?: string };
+      token.id = u.id;
+      token.role = u.role ?? "CLIENT";
+    }
+
+    // ensure types are always strings
+    const id = String(token.id ?? "");
+    const role = String(token.role ?? "CLIENT");
+
+    //  fetch latest role from DB
+    if (id) {
+      const dbUser = await db.user.findUnique({
+        where: { id },
+        select: { role: true },
+      });
+
+      if (dbUser) {
+        token.role = dbUser.role;
       }
-      if (typeof token.id === "string") {
-        const u = await db.user.findUnique({ where: { id: token.id }, select: { role: true } });
-        if (u) token.role = u.role;
-      }
-      return token;
-    },
-    session: ({ session, token }) => ({
+    }
+
+    return token;
+  },
+
+  session: ({ session, token }) => {
+    const id = String(token.id ?? "");
+    const role = String(token.role ?? "CLIENT");
+
+    return {
       ...session,
       user: {
         ...session.user,
-        id:   String(token.id   ?? ""),
-        role: String(token.role ?? "CLIENT"),
+        id,
+        role,
       },
-    }),
+    };
   },
+},
 });
